@@ -1,0 +1,45 @@
+# Build, Vivado & Simulation Outputs
+build/
+target/
+.Xil/
+xsim.dir/
+*.jou
+*.log
+*.pb
+*.str
+*.wdb
+*.vcd
+*.dcp
+*.bit
+*.hwh
+*.xsa
+*.rpt
+*.tar.gz
+*.zip
+webtalk*
+vivado*.backup.*
+clockInfo.txt
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# Model weights & local datasets
+*.bin
+*.safetensors
+*.gguf
+models/
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/

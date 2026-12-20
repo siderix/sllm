@@ -1,0 +1,32 @@
+# Enforce consistent LF line endings across platforms
+* text=auto eol=lf
+
+# Hardware RTL, simulation, and Vivado scripts/constraints
+*.v   text eol=lf linguist-language=Verilog
+*.vh  text eol=lf linguist-language=Verilog
+*.sv  text eol=lf linguist-language=SystemVerilog
+*.tcl text eol=lf
+*.xdc text eol=lf linguist-language=Tcl
+
+# Software, configs, reports, and docs
+*.rs   text eol=lf
+*.py   text eol=lf
+*.sh   text eol=lf
+*.toml text eol=lf
+*.json text eol=lf
+*.md   text eol=lf
+*.rpt  text eol=lf
+*.txt  text eol=lf
+
+# Mark Vivado generated signoff reports & raw receipts as documentation for GitHub Linguist
+docs/reports/** linguist-documentation
+docs/results/** linguist-documentation
+
+# Binary assets
+*.jpg  binary
+*.jpeg binary
+*.png  binary
+*.pdf  binary
+*.wdb  binary
+*.bit  binary
+*.dcp  binary

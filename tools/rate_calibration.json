@@ -1,0 +1,5 @@
+{
+  "about": "Measured GEMV stream rate of each core on the RFSoC 4x2 (300 MHz clock cycles per 512-bit weight word, fixed per-descriptor cost removed), every Llama-3-8B GEMV run alone per side; PS readers at ARLEN 63, max 8 outstanding (driver default). The converter sizes the o_proj, down and lm_head row halves by these rates.",
+  "ps_cycles_per_word": 1.0596,
+  "pl_cycles_per_word": 1.0796
+}

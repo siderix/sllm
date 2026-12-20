@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SLLM: Serving LLM from FPGA Powered by Siderix</title>
+  <meta name="description" content="SLLM is an open-source FPGA LLM inference accelerator for AMD RFSoC 4x2 powered by Siderix and built in 3 days with Antigravity (Gemini).">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#top" class="brand">
+        <span class="brand-mark" aria-hidden="true">◈</span>
+        <span class="brand-name">SLLM</span>
+        <span class="brand-sub">RFSoC 4x2</span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <a href="#demo">Demo</a>
+        <a href="#benchmarks">Benchmarks</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#implementation">FPGA</a>
+        <a href="#quickstart">Quickstart</a>
+        <a class="nav-cta" href="https://github.com/siderix/sllm" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <span class="live-dot"></span>
+            <span>Open-Source GPL-3.0 · AMD RFSoC 4x2 (XCZU48DR) · Powered by <a href="https://siderix.io" target="_blank" rel="noopener">Siderix</a></span>
+          </div>
+          <h1>SLLM: Serving LLM from FPGA</h1>
+          <p class="lead">
+            An open-source FPGA inference accelerator that streams W4-g128 (<code>E6M10</code>) weights concurrently across PS and PL DDR4, running <strong>Llama 3</strong>, <strong>Mistral</strong>, <strong>Qwen 3</strong>, and <strong>Gemma 4</strong> on a single shared bitstream. Powered by <a href="https://siderix.io" target="_blank" rel="noopener">Siderix</a> and built end-to-end in <strong>3 days</strong> via agentic development with <strong>Antigravity</strong> (Gemini).
+          </p>
+
+          <div class="family-pills" aria-label="Verified model families">
+            <span class="pill"><strong>Llama 3</strong><span>8B</span></span>
+            <span class="pill"><strong>Mistral</strong><span>7B · Nemo 12B</span></span>
+            <span class="pill"><strong>Qwen 3</strong><span>4B · 8B</span></span>
+            <span class="pill"><strong>Gemma 4</strong><span>E2B · E4B</span></span>
+          </div>
+
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="https://github.com/siderix/sllm" target="_blank" rel="noopener">Source &amp; RTL on GitHub</a>
+            <a class="btn btn-secondary" href="https://github.com/siderix/sllm/releases/latest" target="_blank" rel="noopener">Download Latest Bitstream</a>
+            <a class="btn btn-ghost" href="https://github.com/siderix/sllm/blob/main/docs/BENCHMARK_REPORT.md" target="_blank" rel="noopener">Benchmark Report</a>
+          </div>
+        </div>
+
+        <!-- Key Headline Metrics Strip -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-value cyan">25.99 <span class="unit">tok/s</span></div>
+            <div class="kpi-label">Gemma 4 E2B Decode</div>
+            <div class="kpi-sub">15.82 Qwen 3 4B · 8.88 Llama 3 8B</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-value emerald">35.64 <span class="unit">GB/s</span></div>
+            <div class="kpi-label">Dual-DDR4 Streaming</div>
+            <div class="kpi-sub">92.8% of 38.4 GB/s aggregate peak</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-value">73.5K <span class="unit">LUT</span></div>
+            <div class="kpi-label">17.3% of XCZU48DR</div>
+            <div class="kpi-sub">400 DSP (9.4%) · 161.5 BRAM36 · 32 URAM</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-value emerald">300 <span class="unit">MHz</span></div>
+            <div class="kpi-label">Single-Clock Signoff</div>
+            <div class="kpi-sub">WNS +0.062 ns · 0 DRC / CDC errors</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Hardware TUI Demo -->
+    <section id="demo" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Live Hardware Terminal UI</h2>
+          <p>Captured directly from an AMD RFSoC 4x2 running the interactive Terminal UI (<code>deploy/sllm_tui.py</code>): 7-model catalog, PS + PL DDR4 weight loading, greedy <code>ARGMAX</code> and hardware <code>TOPK64</code> sampling, and real-time dual-DDR4 telemetry.</p>
+        </div>
+        <figure class="demo-frame">
+          <img src="docs/sllm_tui_demo.webp" alt="Live recording of SLLM interactive Terminal UI on AMD RFSoC 4x2" loading="eager">
+          <figcaption>
+            Live session on AMD RFSoC 4x2: loading Qwen 3 4B across PS &amp; PL DDR4, greedy <code>ARGMAX</code> generation (~15.7 tok/s fabric, 32.5 GB/s), live mode switching to hardware <code>TOPK64</code> sampling, and multi-turn KV-cached code generation.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Benchmarks -->
+    <section id="benchmarks" class="section section-alt">
+      <div class="container">
+        <div class="section-head row-between">
+          <div>
+            <h2>Benchmarks</h2>
+            <p>All seven official Hugging Face checkpoints quantized to W4-g128 (<code>E6M10</code>) with INT8 KV cache, running on the exact same RFSoC 4x2 bitstream (<code>B = 1</code>, <code>32:32</code>, full <code>lm_head</code> on FPGA).</p>
+          </div>
+          <div class="segmented" role="tablist" aria-label="Throughput metric toggle">
+            <button class="seg-btn active" data-metric="fabric" role="tab" aria-selected="true">Fabric tok/s</button>
+            <button class="seg-btn" data-metric="wall" role="tab" aria-selected="false">Wall tok/s</button>
+          </div>
+        </div>
+
+        <!-- Interactive Bar Chart -->
+        <div class="card chart-card">
+          <div class="chart-bars" id="bench-chart" aria-live="polite"></div>
+          <div class="chart-foot">
+            <span>Full <code>lm_head</code> included on FPGA for every model.</span>
+            <span id="chart-note">Showing FPGA fabric decode throughput (<code>REG_CYCLES / 300 MHz</code>).</span>
+          </div>
+        </div>
+
+        <!-- Full 7-Model Table -->
+        <div class="card table-card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th class="num">Prefill (Fabric / Wall)</th>
+                  <th class="num">Decode Latency (Fabric / Wall)</th>
+                  <th class="num">Decode Throughput (Fabric / Wall)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Llama 3</strong> <span class="sep">|</span> 8B</td>
+                  <td class="num">8.89 / 8.86 tok/s</td>
+                  <td class="num">112.66 / 112.97 ms</td>
+                  <td class="num hi">8.88 / 8.85 tok/s</td>
+                </tr>
+                <tr>
+                  <td><strong>Mistral</strong> <span class="sep">|</span> 7B v0.3</td>
+                  <td class="num">9.39 / 9.33 tok/s</td>
+                  <td class="num">107.16 / 107.54 ms</td>
+                  <td class="num hi">9.33 / 9.30 tok/s</td>
+                </tr>
+                <tr>
+                  <td><strong>Mistral</strong> <span class="sep">|</span> Nemo 12B</td>
+                  <td class="num">4.67 / 4.49 tok/s</td>
+                  <td class="num">214.65 / 218.39 ms</td>
+                  <td class="num hi">4.66 / 4.58 tok/s</td>
+                </tr>
+                <tr>
+                  <td><strong>Qwen 3</strong> <span class="sep">|</span> 4B</td>
+                  <td class="num">15.94 / 15.74 tok/s</td>
+                  <td class="num">63.23 / 64.05 ms</td>
+                  <td class="num hi">15.82 / 15.61 tok/s</td>
+                </tr>
+                <tr>
+                  <td><strong>Qwen 3</strong> <span class="sep">|</span> 8B</td>
+                  <td class="num">8.71 / 8.64 tok/s</td>
+                  <td class="num">115.23 / 116.15 ms</td>
+                  <td class="num hi">8.68 / 8.61 tok/s</td>
+                </tr>
+                <tr>
+                  <td><strong>Gemma 4</strong> <span class="sep">|</span> E2B</td>
+                  <td class="num">26.38 / 23.99 tok/s</td>
+                  <td class="num">38.48 / 42.27 ms</td>
+                  <td class="num hi">25.99 / 23.66 tok/s</td>
+                </tr>
+                <tr>
+                  <td><strong>Gemma 4</strong> <span class="sep">|</span> E4B</td>
+                  <td class="num">13.42 / 11.26 tok/s</td>
+                  <td class="num">75.16 / 85.32 ms</td>
+                  <td class="num hi">13.31 / 11.72 tok/s</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Dual-DDR4 Bandwidth Meters -->
+        <div class="bw-grid">
+          <div class="card bw-card">
+            <div class="bw-top">
+              <span>PS DDR4-2400 (4×128b HP, Column-Striped)</span>
+              <strong class="emerald">18.20 GB/s · 94.8%</strong>
+            </div>
+            <div class="meter"><div class="meter-fill emerald-bg" style="width: 94.8%"></div></div>
+          </div>
+          <div class="card bw-card">
+            <div class="bw-top">
+              <span>PL DDR4-2400 (Native 512b MIG)</span>
+              <strong class="cyan">17.82 GB/s · 92.8%</strong>
+            </div>
+            <div class="meter"><div class="meter-fill cyan-bg" style="width: 92.8%"></div></div>
+          </div>
+          <div class="card bw-card">
+            <div class="bw-top">
+              <span>Simultaneous Dual-DDR4 (PS + PL)</span>
+              <strong class="amber">35.64 GB/s · 92.8%</strong>
+            </div>
+            <div class="meter"><div class="meter-fill dual-bg" style="width: 92.8%"></div></div>
+          </div>
+        </div>
+
+        <!-- Subsection: Comparison with Hummingbird -->
+        <div class="subsec">
+          <h3>Comparison with Hummingbird</h3>
+          <p class="sub-lead">Hummingbird figures cited from ICCAD '25 (<a href="https://arxiv.org/abs/2507.03308" target="_blank" rel="noopener">arXiv:2507.03308</a>), Table V (<code>B = 1</code>, <code>32:32</code>, W4 Llama-3-8B). <code>Norm.Perf = tok/s × (8 / 7)</code>.</p>
+          <div class="card table-card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>System</th>
+                    <th>Device &amp; Memory</th>
+                    <th class="num">Clock</th>
+                    <th>LUT / FF / DSP / BRAM36 / URAM</th>
+                    <th>Context</th>
+                    <th class="num">tok/s</th>
+                    <th class="num">Norm.Perf</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="row-highlight">
+                    <td><strong>SLLM (RFSoC 4x2)</strong></td>
+                    <td>XCZU48DR, PS + PL DDR4-2400 (38.4 GB/s)</td>
+                    <td class="num">300 MHz</td>
+                    <td class="mono">73.5K / 83.7K / 400 / 161.5 / 32</td>
+                    <td>32:32, <code>lm_head</code> on FPGA</td>
+                    <td class="num hi">8.85 <span class="muted">(8.88)</span></td>
+                    <td class="num hi">10.11 <span class="muted">(10.15)</span></td>
+                  </tr>
+                  <tr>
+                    <td>Hummingbird-ZCU104</td>
+                    <td>XCZU7EV, PS DDR4-2133 + PL DIMM (34.1 GB/s)</td>
+                    <td class="num">266 MHz</td>
+                    <td class="mono">66K / 92K / 362 / 133 / 40</td>
+                    <td>32:32</td>
+                    <td class="num">8.6</td>
+                    <td class="num">9.83</td>
+                  </tr>
+                  <tr>
+                    <td>Hummingbird-KV260</td>
+                    <td>XCZU5EV, PS DDR4-2400 (19.2 GB/s)</td>
+                    <td class="num">300 MHz</td>
+                    <td class="mono">26K / 35K / 179 / 59 / 18</td>
+                    <td>32:32</td>
+                    <td class="num">4.8</td>
+                    <td class="num">5.48</td>
+                  </tr>
+                  <tr>
+                    <td>Hummingbird-U250</td>
+                    <td>Alveo U250, 4× DDR4-2400 (76.8 GB/s)</td>
+                    <td class="num">300 MHz</td>
+                    <td class="mono">168K / 218K / 771 / 361 / 76</td>
+                    <td>32:32</td>
+                    <td class="num">19.4</td>
+                    <td class="num">22.17</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <p class="footnote">SLLM reports end-to-end wall-clock throughput (fabric-only in parentheses) and includes the full 128,256-vocab <code>lm_head</code> on FPGA. All resource figures are post-route Vivado counts.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture -->
+    <section id="architecture" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Architecture</h2>
+          <p>Clean separation between reusable Siderix-compiled compute &amp; control cores and a thin, 0-DSP RFSoC 4x2 memory/platform wrapper.</p>
+        </div>
+
+        <!-- Crisp Inline SVG Block Diagram -->
+        <div class="card diagram-card">
+          <svg viewBox="0 0 960 320" class="arch-svg" role="img" aria-label="SLLM Dual-DDR4 RFSoC 4x2 block diagram">
+            <defs>
+              <marker id="arr-em" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#34D399"/>
+              </marker>
+              <marker id="arr-cy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#22D3EE"/>
+              </marker>
+              <marker id="arr-sl" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#94A3B8"/>
+              </marker>
+            </defs>
+
+            <!-- Memory Column -->
+            <rect x="20" y="28" width="185" height="96" rx="10" fill="#0F172A" stroke="#34D399" stroke-width="1.5"/>
+            <text x="112" y="58" text-anchor="middle" fill="#34D399" font-size="14" font-weight="700">PS DDR4 (4 GiB)</text>
+            <text x="112" y="79" text-anchor="middle" fill="#94A3B8" font-size="11.5">4 × 128b HP0–HP3</text>
+            <text x="112" y="98" text-anchor="middle" fill="#E2E8F0" font-size="12" font-family="monospace">18.20 GB/s (94.8%)</text>
+
+            <rect x="20" y="196" width="185" height="96" rx="10" fill="#0F172A" stroke="#22D3EE" stroke-width="1.5"/>
+            <text x="112" y="226" text-anchor="middle" fill="#22D3EE" font-size="14" font-weight="700">PL DDR4 (4 GiB)</text>
+            <text x="112" y="247" text-anchor="middle" fill="#94A3B8" font-size="11.5">Native 512b AMD MIG</text>
+            <text x="112" y="266" text-anchor="middle" fill="#E2E8F0" font-size="12" font-family="monospace">17.82 GB/s (92.8%)</text>
+
+            <!-- Board Wrapper -->
+            <rect x="255" y="20" width="215" height="280" rx="12" fill="#111827" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 3"/>
+            <text x="362" y="46" text-anchor="middle" fill="#F8FAFC" font-size="13.5" font-weight="700">sllm_fabric.v</text>
+            <text x="362" y="64" text-anchor="middle" fill="#94A3B8" font-size="11">Board Wrapper · 7.8K LUT · 0 DSP</text>
+
+            <rect x="273" y="82" width="179" height="44" rx="7" fill="#0B1220" stroke="#34D399" stroke-opacity="0.55"/>
+            <text x="362" y="102" text-anchor="middle" fill="#E2E8F0" font-size="11.5" font-weight="600">PS Column Reader</text>
+            <text x="362" y="117" text-anchor="middle" fill="#94A3B8" font-size="10.5">16 KiB open-row tiles</text>
+
+            <rect x="273" y="138" width="179" height="50" rx="7" fill="#0B1220" stroke="#64748B"/>
+            <text x="362" y="159" text-anchor="middle" fill="#E2E8F0" font-size="11.5" font-weight="600">4 × URAM288 Banks</text>
+            <text x="362" y="175" text-anchor="middle" fill="#94A3B8" font-size="10.5">32K × 64b + AXI-Lite CSR</text>
+
+            <rect x="273" y="200" width="179" height="44" rx="7" fill="#0B1220" stroke="#22D3EE" stroke-opacity="0.55"/>
+            <text x="362" y="220" text-anchor="middle" fill="#E2E8F0" font-size="11.5" font-weight="600">PL 512b MIG Arbiter</text>
+            <text x="362" y="235" text-anchor="middle" fill="#94A3B8" font-size="10.5">Weights + INT8 KV Cache</text>
+
+            <rect x="273" y="254" width="179" height="32" rx="7" fill="#0B1220" stroke="#475569"/>
+            <text x="362" y="274" text-anchor="middle" fill="#94A3B8" font-size="10.5">Main Descriptor Sequencer</text>
+
+            <!-- Siderix Compiled Cores Container -->
+            <rect x="520" y="20" width="420" height="280" rx="12" fill="#111827" stroke="#22D3EE" stroke-width="1.6"/>
+            <text x="730" y="46" text-anchor="middle" fill="#22D3EE" font-size="13.5" font-weight="700">Siderix-Compiled Cores (300 MHz Single Clock)</text>
+            <text x="730" y="64" text-anchor="middle" fill="#94A3B8" font-size="11">50.6K LUT · 397 DSP · Reusable Streaming RTL</text>
+
+            <rect x="542" y="82" width="180" height="68" rx="8" fill="#0B1220" stroke="#34D399"/>
+            <text x="632" y="106" text-anchor="middle" fill="#F8FAFC" font-size="12.5" font-weight="700">sllm_gemv_512 (PS)</text>
+            <text x="632" y="124" text-anchor="middle" fill="#94A3B8" font-size="10.5">W4-g128 · E6M10 · ARGMAX</text>
+            <text x="632" y="139" text-anchor="middle" fill="#34D399" font-size="10.5" font-family="monospace">134 DSP · TOPK64</text>
+
+            <rect x="542" y="164" width="180" height="68" rx="8" fill="#0B1220" stroke="#22D3EE"/>
+            <text x="632" y="188" text-anchor="middle" fill="#F8FAFC" font-size="12.5" font-weight="700">sllm_gemv_512 (PL)</text>
+            <text x="632" y="206" text-anchor="middle" fill="#94A3B8" font-size="10.5">W4-g128 · E6M10 · ARGMAX</text>
+            <text x="632" y="221" text-anchor="middle" fill="#22D3EE" font-size="10.5" font-family="monospace">134 DSP · TOPK64</text>
+
+            <rect x="742" y="82" width="176" height="68" rx="8" fill="#0B1220" stroke="#818CF8"/>
+            <text x="830" y="106" text-anchor="middle" fill="#F8FAFC" font-size="12.5" font-weight="700">sllm_vec_norm</text>
+            <text x="830" y="124" text-anchor="middle" fill="#94A3B8" font-size="10.5">RMSNorm · SwiGLU · GeGLU</text>
+            <text x="830" y="139" text-anchor="middle" fill="#818CF8" font-size="10.5" font-family="monospace">8 DSP · Residual / Scale</text>
+
+            <rect x="742" y="164" width="176" height="68" rx="8" fill="#0B1220" stroke="#FBBF24"/>
+            <text x="830" y="188" text-anchor="middle" fill="#F8FAFC" font-size="12.5" font-weight="700">sllm_gqa_rope</text>
+            <text x="830" y="206" text-anchor="middle" fill="#94A3B8" font-size="10.5">hd 128/256/512 · p-RoPE</text>
+            <text x="830" y="221" text-anchor="middle" fill="#FBBF24" font-size="10.5" font-family="monospace">120 DSP · v_norm · GQA</text>
+
+            <rect x="542" y="246" width="376" height="38" rx="8" fill="#0B1220" stroke="#94A3B8"/>
+            <text x="730" y="269" text-anchor="middle" fill="#E2E8F0" font-size="11.5" font-weight="600">sllm_ctl — Concurrent Attention Lane &amp; Dual-Core ARGMAX / TOPK64 Reducer (1 DSP)</text>
+
+            <!-- Connectors -->
+            <line x1="205" y1="76" x2="271" y2="102" stroke="#34D399" stroke-width="2" marker-end="url(#arr-em)"/>
+            <line x1="205" y1="244" x2="271" y2="222" stroke="#22D3EE" stroke-width="2" marker-end="url(#arr-cy)"/>
+            <line x1="452" y1="104" x2="540" y2="112" stroke="#34D399" stroke-width="2" marker-end="url(#arr-em)"/>
+            <line x1="452" y1="222" x2="540" y2="200" stroke="#22D3EE" stroke-width="2" marker-end="url(#arr-cy)"/>
+            <line x1="452" y1="162" x2="540" y2="162" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#arr-sl)" marker-start="url(#arr-sl)"/>
+          </svg>
+        </div>
+
+        <div class="arch-grid">
+          <div class="card">
+            <h3>Dual-Channel W4-g128 Streaming</h3>
+            <p>Each layer splits weight matrices across PS DDR4 (column-striped across 4 HP ports to stay inside one open DRAM row per 16 KiB tile) and native 512-bit PL DDR4 MIG, driving two parallel <code>sllm_gemv_512</code> cores with fused <code>ARGMAX</code> and <code>TOPK64</code> emission.</p>
+          </div>
+          <div class="card">
+            <h3>Multi-Family Compute Cores</h3>
+            <p><code>sllm_vec_norm</code> handles RMSNorm (<code>1e-5</code> / <code>1e-6</code>), SwiGLU, GeGLU, and residual post-scale; <code>sllm_gqa_rope</code> supports <code>head_dim = 128/256/512</code>, proportional RoPE, weightless <code>v_norm</code>, and KV-shared layers; <code>sllm_ctl</code> overlaps attention and <code>lm_head</code> merge with GEMV.</p>
+          </div>
+          <div class="card">
+            <h3>Declarative Per-Token Schedule</h3>
+            <p><code>deploy/sllm_plan.py</code> compiles each checkpoint into a static <code>plan.txt</code> and <code>rope.bin</code> once. At runtime, <code>deploy/sllm_driver.py</code> lowers descriptors once at load time and updates only position registers per token.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FPGA Implementation -->
+    <section id="implementation" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>FPGA Implementation</h2>
+          <p>Post-route Vivado 2025.2 signoff targeting AMD RFSoC 4x2 (<code>xczu48dr-ffvg1517-2-e</code>) on a single synchronous <code>300.0 MHz</code> clock domain (<code>ddr4_0/c0_ddr4_ui_clk</code>).</p>
+        </div>
+
+        <div class="signoff-banner">
+          <span class="badge-ok">PASS</span>
+          <span>All timing checks met: <strong>WNS +0.062 ns</strong> · <strong>WHS +0.010 ns</strong> · <strong>WPWS +0.039 ns</strong> · <strong>0</strong> routing, DRC, or unsafe CDC errors</span>
+        </div>
+
+        <div class="impl-grid">
+          <div class="card">
+            <h3>Device Utilization</h3>
+            <div class="util-list">
+              <div class="util-row">
+                <div class="util-top"><span>LUT</span><span class="mono">73,490 / 425,280 (17.28%)</span></div>
+                <div class="meter"><div class="meter-fill cyan-bg" style="width: 17.28%"></div></div>
+              </div>
+              <div class="util-row">
+                <div class="util-top"><span>FF</span><span class="mono">83,673 / 850,560 (9.84%)</span></div>
+                <div class="meter"><div class="meter-fill cyan-bg" style="width: 9.84%"></div></div>
+              </div>
+              <div class="util-row">
+                <div class="util-top"><span>DSP48E2</span><span class="mono">400 / 4,272 (9.36%)</span></div>
+                <div class="meter"><div class="meter-fill emerald-bg" style="width: 9.36%"></div></div>
+              </div>
+              <div class="util-row">
+                <div class="util-top"><span>BRAM36</span><span class="mono">161.5 / 1,080 (14.95%)</span></div>
+                <div class="meter"><div class="meter-fill indigo-bg" style="width: 14.95%"></div></div>
+              </div>
+              <div class="util-row">
+                <div class="util-top"><span>URAM288</span><span class="mono">32 / 80 (40.00%)</span></div>
+                <div class="meter"><div class="meter-fill amber-bg" style="width: 40.00%"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card table-card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Block</th>
+                    <th>Role</th>
+                    <th class="num">LUT</th>
+                    <th class="num">DSP</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td class="mono">sllm_gemv_512 (×2)</td><td>Compute core (Siderix)</td><td class="num">22,981</td><td class="num">268</td></tr>
+                  <tr><td class="mono">sllm_gqa_rope</td><td>Compute core (Siderix)</td><td class="num">15,689</td><td class="num">120</td></tr>
+                  <tr><td class="mono">sllm_vec_norm</td><td>Compute core (Siderix)</td><td class="num">8,772</td><td class="num">8</td></tr>
+                  <tr><td class="mono">sllm_ctl</td><td>Control core (Siderix)</td><td class="num">3,150</td><td class="num">1</td></tr>
+                  <tr><td class="mono">sllm_fabric</td><td>RFSoC 4x2 board wrapper</td><td class="num">7,823</td><td class="num">0</td></tr>
+                  <tr><td class="mono">ddr4_0 (AMD MIG)</td><td>PL DDR4-2400 controller</td><td class="num">13,889</td><td class="num">3</td></tr>
+                  <tr><td class="mono">PS8 / AXI / debug</td><td>Platform support</td><td class="num">1,186</td><td class="num">0</td></tr>
+                  <tr class="row-total"><td><strong>Total</strong></td><td></td><td class="num"><strong>73,490</strong></td><td class="num"><strong>400</strong></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quickstart -->
+    <section id="quickstart" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Quickstart</h2>
+          <p>Download the prebuilt bitstream from the <a href="https://github.com/siderix/sllm/releases/latest" target="_blank" rel="noopener">Latest Release</a>, or rebuild directly from the included Verilog RTL and Vivado 2025.2 scripts.</p>
+        </div>
+
+        <div class="qs-grid">
+          <div class="card code-card">
+            <div class="code-head">
+              <span>1. Simulate &amp; Build (Vivado 2025.2)</span>
+              <button class="copy-btn" data-copy="cmd-build">Copy</button>
+            </div>
+            <pre><code id="cmd-build">git clone https://github.com/siderix/sllm.git
+cd sllm
+bash bench/run_xsim_kernels.sh   # 27 kernel tests
+bash bench/run_xsim_soc.sh       # full SoC + JEDEC DDR4
+vivado -mode batch -source foundry/build_rfsoc4x2.tcl -tclargs ./build/vivado bitstream</code></pre>
+          </div>
+
+          <div class="card code-card">
+            <div class="code-head">
+              <span>2. Convert &amp; Launch on RFSoC 4x2</span>
+              <button class="copy-btn" data-copy="cmd-run">Copy</button>
+            </div>
+            <pre><code id="cmd-run">python3 tools/convert_sllm.py --model llama3-8b --src /path/to/Meta-Llama-3-8B --out ./models/llama3-8b
+python3 deploy/sllm_plan.py ./models/llama3-8b 1024
+
+# Launch interactive Terminal UI (model picker, loader, live tok/s HUD):
+sudo -E python3 deploy/sllm_tui.py --bit sllm_rfsoc4x2.bit --models-dir ./models --ctx 1024</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <h4>Acknowledgments</h4>
+        <p>
+          We gratefully acknowledge the authors of <strong>Hummingbird</strong> (ICCAD '25, <a href="https://arxiv.org/abs/2507.03308" target="_blank" rel="noopener">arXiv:2507.03308</a>), whose dual-channel DDR4 LLM accelerator architecture inspired SLLM's memory-system design and evaluation methodology. We thank <a href="https://yanyinglin.github.io/" target="_blank" rel="noopener">Dr. Yanying Lin</a> for helpful discussions.
+        </p>
+      </div>
+      <div class="footer-meta">
+        <span>Licensed under <a href="https://github.com/siderix/sllm/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0-or-later</a> · Copyright © 2026 <a href="https://wqzhao.org" target="_blank" rel="noopener">Wuqiong Zhao</a></span>
+        <div class="footer-links">
+          <a href="https://github.com/siderix/sllm" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/siderix/sllm/releases/latest" target="_blank" rel="noopener">Releases</a>
+          <a href="https://github.com/siderix/sllm/blob/main/docs/BENCHMARK_REPORT.md" target="_blank" rel="noopener">Benchmark Report</a>
+          <a href="https://github.com/siderix/sllm/blob/main/docs/DESIGN_REPORT.md" target="_blank" rel="noopener">Design Report</a>
+          <a href="https://siderix.io" target="_blank" rel="noopener">Siderix</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
